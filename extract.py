@@ -1,4 +1,4 @@
-"""Extract beat timestamps and polyphonic note events from a local audio file.
+"""Extract beat/pitch features and a separate obstacle strategy from local audio.
 
 Edit INPUT_AUDIO below, then run: python extract.py
 See README.md for installation, output fields and library usage.
@@ -9,6 +9,7 @@ import sys
 
 import librosa
 import numpy as np
+from obstacles import generate_obstacles, write_strategy
 
 # EDIT THIS PATH. Relative paths are resolved against this script's folder.
 INPUT_AUDIO = Path("audio/input.wav")
@@ -87,7 +88,10 @@ def configured_path(path: Path) -> Path:
 def main() -> None:
     features = extract_features(configured_path(INPUT_AUDIO))
     output = write_features(features, configured_path(OUTPUT_DIRECTORY))
+    strategy = generate_obstacles(features)
+    strategy_output = write_strategy(strategy, configured_path(OUTPUT_DIRECTORY))
     print(f"Saved {features['beatCount']} beats and {features['noteCount']} notes to {output}")
+    print(f"Saved {strategy['obstacleCount']} obstacle moves to {strategy_output}")
 
 
 if __name__ == '__main__':

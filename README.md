@@ -1,7 +1,7 @@
 # Beat and pitch extractor
 
-A small offline Python tool that converts a local audio file into one JSON
-containing estimated beat timestamps and polyphonic musical note events.
+A small offline Python tool that converts a local audio file into a beat/pitch
+JSON and a separate obstacle strategy JSON for music-driven games.
 Beat tracking uses librosa; pitch transcription uses Spotify Basic Pitch's
 packaged ONNX model. No account, API key or remote audio upload is needed.
 
@@ -40,8 +40,10 @@ may also log warnings about unavailable TensorFlow/CoreML/TFLite runtimes.
    .venv\Scripts\python.exe extract.py
    ```
 
-The only generated file is `output/song_beat_pitch.json`. Both beat and pitch
-events are in that file. Relative input/output paths resolve against the folder
+The generated files are `output/song_beat_pitch.json` and
+`output/song_obstacle_strategy.json`. Both beat and pitch events remain in the
+first file; gameplay instructions are kept in the second. No HTML, video, image
+or MIDI files are generated. Relative input/output paths resolve against the folder
 containing `extract.py`, even when launched from a different working directory.
 Rerunning with the same source name replaces its JSON. WAV, MP3, FLAC and OGG
 support depends on the audio decoders available to librosa.
@@ -95,6 +97,50 @@ json_path = write_features(features, Path("results"))
 print(json_path)
 ```
 
+To generate gameplay instructions from the extracted features:
+
+```python
+from obstacles import generate_obstacles, write_strategy
+
+strategy = generate_obstacles(features)
+strategy_path = write_strategy(strategy, Path("results"))
+```
+
+## Obstacle strategy
+
+Each selected source beat produces an action **300 ms later**. There is at least
+**800 ms between action starts**. Dense beat candidates are skipped, and moves
+whose approach would start before the audio or whose end would exceed the audio
+are excluded. The original musical timestamps are not shifted.
+
+The generator samples the highest active note at the **source beat**, comparing
+it with the pitch at the preceding generated obstacle:
+
+| Musical condition | Required action | Obstacle type |
+| --- | --- | --- |
+| Pitch rises by at least 2 semitones | `jump` | `lowHurdle` |
+| Pitch falls by at least 2 semitones | `duck` | `overheadBar` |
+| Otherwise, pitch at/below the upper-track median | `leanLeft` | `rightWall` |
+| Otherwise, pitch above the upper-track median | `leanRight` | `leftWall` |
+| No pitch detected at the beat | Alternate jump/duck by obstacle index | Hurdle/bar |
+
+The strategy includes `sourceFeaturesFile`, timing parameters, `obstacleCount`
+and `obstacles`. Each obstacle has:
+
+- `sourceBeatTimeSeconds` and `beatIndex`: the musical cue.
+- `timeSeconds`: required action/arrival time (cue + 0.300 seconds).
+- `spawnTimeSeconds`: arrival minus 2.5 seconds of approach time.
+- `endSeconds`: arrival plus 0.35 seconds of action duration.
+- `requiredAction`, `obstacleType`, pitch fields, relative beat strength and a
+  human-readable `reason`.
+
+Use the audio playback clock to schedule movement so obstacles arrive at
+`timeSeconds`. The minimum interval is between move starts, leaving at least
+450 ms after the current 350 ms action duration. A fixed delay does not guarantee
+avoidance of every other beat or note. This deterministic starter strategy needs
+playtesting; it does not include body tracking or collision physics. The highest
+active pitch is not an isolated melody. Generation adds no external dependencies.
+
 Importing the module does not start analysis or create files. The library API
 resolves relative source paths against the caller's current working directory;
 the editable configuration used by `main()` resolves them against the script.
@@ -103,14 +149,16 @@ the editable configuration used by `main()` resolves them against the script.
 
 ```text
 extract.py             # Editable paths, extraction functions and entry point
+obstacles.py           # Deterministic obstacle strategy generation and JSON writer
 requirements.txt       # ONNX inference dependencies
 tests/test_extract.py  # Output contract and synthetic-audio integration tests
+tests/test_obstacles.py # Timing, pitch mapping and separate-output tests
 audio/.gitkeep         # Optional local audio input directory
 .gitignore            # Excludes environments, recordings and generated output
 ```
 
 The core folder is independent of the larger beat-tracking prototype. It has no
-HTML, plotting, video, microphone, gesture or obstacle-generation dependencies.
+HTML, plotting, video, microphone or gesture dependencies.
 Upload this folder's contents as the repository root. Local audio and generated
 outputs are ignored by Git.
 

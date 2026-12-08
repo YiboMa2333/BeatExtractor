@@ -1,18 +1,19 @@
 """Extract beat/pitch features and a separate obstacle strategy from local audio.
 
-Edit INPUT_AUDIO below, then run: python extract.py
+Edit INPUT_AUDIO below, then run: uv run --locked python extract.py
 See README.md for installation, output fields and library usage.
 """
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import librosa
 import numpy as np
+
 from obstacles import generate_obstacles, write_strategy
 
 # EDIT THIS PATH. Relative paths are resolved against this script's folder.
-INPUT_AUDIO = Path("audio/input.wav")
+INPUT_AUDIO = Path("audio/song.ogg")
 OUTPUT_DIRECTORY = Path("output")
 PROJECT_DIRECTORY = Path(__file__).resolve().parent
 
@@ -22,8 +23,8 @@ def extract_features(source: Path) -> dict:
     source = Path(source).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(f"Audio file not found: {source}")
-    from basic_pitch.inference import Model, predict
     import basic_pitch
+    from basic_pitch.inference import Model, predict
 
     print('Loading audio and estimating beats...', flush=True)
     y, sr = librosa.load(source, sr=22050, mono=True)

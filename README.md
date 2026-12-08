@@ -7,22 +7,23 @@ packaged ONNX model. No account, API key or remote audio upload is needed.
 
 ## Setup
 
-Use Python 3.11. From this folder on Windows:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run
+from this folder on Windows, macOS or Linux:
 
-```bat
-py -3.11 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-.venv\Scripts\python.exe -m pip install --no-deps basic-pitch==0.4.0
+```sh
+uv sync --locked
 ```
 
-On macOS/Linux, use `python3.11` and `.venv/bin/python` in those commands.
+uv automatically obtains Python 3.11 and creates `.venv`; no activation or pip
+commands are needed. `pyproject.toml` defines the dependencies and `uv.lock`
+records their exact versions. Commit both files along with `.python-version`.
 Dependencies are downloaded during setup. Analysis then runs locally.
 
-The separate `--no-deps` installation is intentional: Basic Pitch's Python 3.11
-metadata requests TensorFlow, but this tool explicitly uses ONNX. All needed
-inference dependencies are listed in `requirements.txt`. `pip check` may report
-the absent TensorFlow dependency; it is not used by this extractor. Basic Pitch
-may also log warnings about unavailable TensorFlow/CoreML/TFLite runtimes.
+The uv configuration excludes Basic Pitch's unused TensorFlow, CoreML and TFLite
+runtimes because this tool explicitly uses ONNX. It also pins Numba to avoid a
+beat-tracking crash observed on macOS ARM and includes legacy setuptools for
+resampy's `pkg_resources` import. Basic Pitch's missing-runtime warnings and
+resampy's deprecation warning are expected and do not prevent ONNX inference.
 
 ## Extract features
 
@@ -36,8 +37,8 @@ may also log warnings about unavailable TensorFlow/CoreML/TFLite runtimes.
 
 3. Run:
 
-   ```bat
-   .venv\Scripts\python.exe extract.py
+   ```sh
+   uv run --locked python extract.py
    ```
 
 The generated files are `output/song_beat_pitch.json` and
@@ -150,7 +151,9 @@ the editable configuration used by `main()` resolves them against the script.
 ```text
 extract.py             # Editable paths, extraction functions and entry point
 obstacles.py           # Deterministic obstacle strategy generation and JSON writer
-requirements.txt       # ONNX inference dependencies
+pyproject.toml         # uv project and ONNX inference dependencies
+uv.lock                # Exact resolved dependency versions
+.python-version        # Python 3.11 selection for uv
 tests/test_extract.py  # Output contract and synthetic-audio integration tests
 tests/test_obstacles.py # Timing, pitch mapping and separate-output tests
 audio/.gitkeep         # Optional local audio input directory
@@ -164,8 +167,8 @@ outputs are ignored by Git.
 
 ## Validation
 
-```bat
-.venv\Scripts\python.exe -m unittest discover -s tests
+```sh
+uv run --locked python -m unittest discover -s tests
 ```
 
 Tests create temporary synthetic audio and JSON; no music files are required.

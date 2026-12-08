@@ -1,9 +1,0 @@
-# ONNX inference dependencies. Install Basic Pitch separately using --no-deps
-# as documented in README.md, to avoid its TensorFlow dependency on Python 3.11.
-librosa==0.11.0
-numpy>=1.26,<3
-onnxruntime==1.32.0
-pretty-midi==0.2.11.post0
-resampy==0.4.2
-mir-eval==0.8.2
-typing-extensions>=4,<5

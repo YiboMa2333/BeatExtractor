@@ -1,0 +1,31 @@
+[project]
+name = "beat-extractor"
+version = "0.1.0"
+description = "Offline beat, pitch and obstacle strategy extraction from audio."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "basic-pitch==0.4.0",
+    "librosa==0.11.0",
+    "numpy>=1.26,<2",
+    # Newer Numba crashes in librosa's beat-tracking gufunc on macOS ARM.
+    "numba==0.61.2",
+    "onnxruntime==1.32.0",
+    "pretty-midi==0.2.11.post0",
+    "resampy==0.4.2",
+    # resampy 0.4.2 imports pkg_resources, removed in newer setuptools.
+    "setuptools<81",
+    "mir-eval==0.8.2",
+    "soundfile>=0.12",
+    "typing-extensions>=4,<5",
+]
+
+[tool.uv]
+# Basic Pitch declares platform-specific inference runtimes, but extract.py
+# explicitly loads its packaged ONNX model. Keep only ONNX Runtime.
+exclude-dependencies = [
+    "tensorflow",
+    "tensorflow-macos",
+    "coremltools",
+    "tflite-runtime",
+]
